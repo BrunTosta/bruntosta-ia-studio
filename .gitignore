@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+*.mp4
+*.mkv
+*.wav
+*.f32
+saida/
+entrada/
+config/
+*.env
+.env*
+*token*
+*secret*
+*key*.txt
