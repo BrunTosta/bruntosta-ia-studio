@@ -4,7 +4,8 @@ Por que existe (caso real, dez/2026): um vídeo saiu com o áudio "estático e c
   1. a voz da IA estava gravada duas vezes no OBS (cópia ~54 ms depois, força 0,25–0,34 na autocorrelação);
   2. o loudnorm dinâmico aplicado trecho a trecho, e de novo no final, subiu o piso de ruído ~8 dB.
 Regras que viraram código:
-  - nunca loudnorm por trecho nem dinâmico em cadeia: `normalizar()` faz 2 passadas com linear=true (ganho constante);
+  - nunca loudnorm por trecho nem dinâmico em cadeia: `normalizar()` aplica um ganho constante + limitador só nos picos
+    (loudnorm com linear=true cai sozinho no modo dinâmico quando o pico não cabe);
   - cancelar o eco só nos trechos da voz duplicada (`cancelar_eco`), procurando atraso e força em cada fala;
   - medir antes de entregar (`medir`): se o eco passar de 0,1 ou o piso de ruído subir > 3 dB, não entrega.
 
@@ -98,13 +99,17 @@ def cancelar_eco(y, trechos, sr=SR, transicao=0.04):
 
 
 def normalizar(entrada, saida, alvo=-14.0, pico=-1.5, sr=SR):
-    """Loudnorm em 2 passadas com linear=true: um ganho só para o vídeo inteiro (não bombeia o chiado)."""
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", entrada, "-af", f"loudnorm=I={alvo}:TP={pico}:LRA=11:print_format=json",
-                        "-f", "null", "-"], capture_output=True, text=True).stderr
-    m = json.loads(r[r.rindex("{"): r.rindex("}") + 1])
-    af = (f"loudnorm=I={alvo}:TP={pico}:LRA=11:linear=true:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
-          f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']},aresample={sr}")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", entrada, "-af", af, "-ar", str(sr), saida], check=True)
+    """Ganho CONSTANTE até o alvo + limitador só nos picos. (loudnorm com linear=true cai sozinho no modo dinâmico
+    quando o pico não cabe — foi o que bombeou o chiado; por isso não usamos loudnorm para aplicar.)"""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(entrada), "-af", "ebur128=peak=true", "-f", "null", "-"],
+                       capture_output=True, text=True).stderr
+    resumo = r[r.rindex("Summary:"):]
+    i_lufs = float(resumo.split("I:")[1].split("LUFS")[0])
+    ganho = alvo - i_lufs
+    lim = 10 ** (pico / 20)
+    af = f"volume={ganho:.2f}dB,alimiter=limit={lim:.4f}:attack=5:release=60:level=disabled,aresample={sr}"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(entrada), "-af", af, "-ar", str(sr), str(saida)], check=True)
+    return round(i_lufs, 1), round(ganho, 1)
 
 
 if __name__ == "__main__":

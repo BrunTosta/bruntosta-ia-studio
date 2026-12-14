@@ -43,7 +43,7 @@ Uma ideia só: 0–2 s gancho · 2–20 s cena · 20–35 s payoff · pergunta c
 
 ## 5. Áudio (obrigatório)
 Ver `estudio/audio.py`.
-- Uma normalização só, no fim, linear (ganho constante). Nada de loudnorm por trecho.
+- Uma normalização só, no fim: ganho fixo + limitador nos picos (o loudnorm com `linear=true` cai sozinho no modo dinâmico). Nada de loudnorm por trecho.
 - Voz duplicada (mesma voz por dois caminhos no OBS): cancelar só nos trechos dela e medir antes/depois.
 - Medir o MASTER antes de entregar: eco < 0,1 e piso de ruído no máximo 3 dB acima da gravação.
 - Correção na origem: uma captura só por voz e gravar faixas separadas (mistura, microfone, IA, jogo).
