@@ -16,6 +16,9 @@ Um criador sozinho, sem editor e sem tempo, montando com Python + ffmpeg + IA o 
 | `estudio/tirar_eco.py` | reduz eco curto de uma voz (cópia atrasada e abafada) só nos trechos escolhidos |
 | `estudio/capa.py` | capa de YouTube: cenário ilustrado + rosto **real** da webcam integrado com cor, luz e sombra |
 | `estudio/fatos_riot.py` | confere título/descrição contra os dados oficiais da Riot: a IA nunca inventa estatística |
+| `estudio/audio.py` | mede eco e chiado, cancela a voz duplicada só nas falas dela e normaliza **uma vez** com ganho constante |
+
+Diretrizes do canal (capa, título, edição, áudio): [`docs/DIRETRIZES_CANAL.md`](docs/DIRETRIZES_CANAL.md).
 
 ## Como usar
 
@@ -35,11 +38,15 @@ python -m estudio.capa cenario.png webcam.mp4 12.5 capa.jpg --texto "PARECE EDIT
   áudio uma vez só no final zera a deriva.
 - **Eco numa voz só:** quando a mesma voz entra por dois caminhos no OBS, a 2.ª cópia chega dezenas de ms depois.
   Corrigir na fonte é melhor; `tirar_eco.py` salva o que já foi gravado.
+- **Áudio "estático com eco":** normalizar o volume trecho a trecho (loudnorm dinâmico) e de novo no final subiu o
+  chiado ~8 dB, e a voz da IA estava gravada duas vezes. Agora: uma normalização linear no fim, eco cancelado só nas falas
+  duplicadas e medição antes de entregar (`estudio/audio.py`). Lição extra: a ferramenta de eco já existia e não foi usada.
 - **Texto x dados:** "quadra kill" num título quando a 4.ª kill foi de um aliado. Agora todo texto passa pelo
   `fatos_riot.py` antes de sair.
 
 ## Contribuir
-Abra uma issue com a ideia ou o problema, ou mande um PR pequeno e focado. Código e comentários em português.
+Pessoas e IAs são bem-vindas: leia o [`CONTRIBUTING.md`](CONTRIBUTING.md). Ideias e dicas para o canal entram como
+**issue**; código entra só por **PR** (o `main` é protegido e nada entra sem a aprovação do dono do canal).
 
 ## Licença
 MIT. Não afiliado à Riot Games. League of Legends é marca da Riot Games, Inc.
